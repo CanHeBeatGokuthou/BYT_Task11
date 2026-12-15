@@ -10,43 +10,57 @@ public class Configuration {
 	public int departure;
 
 	public void load(Properties props) throws ConfigurationException {
-		String valueString;
+		int loadedInterval = readPositiveInt(props, "interval", "monitor interval", "monitor interval > 0");
+		int loadedDuration = readPositiveInt(props, "duration", "duration", "duration > 0");
+		requireMultipleOf(loadedDuration, loadedInterval, "duration % interval");
+
+		int loadedDeparture = readPositiveInt(props, "departure", "departure offset", "departure > 0");
+		requireMultipleOf(loadedDeparture, loadedInterval, "departure % interval");
+
+		this.interval = loadedInterval;
+		this.duration = loadedDuration;
+		this.departure = loadedDeparture;
+	}
+	private int readPositiveInt(
+			Properties props,
+			String key,
+			String missingMessage,
+			String nonPositiveMessage
+	) throws ConfigurationException {
+		String rawValue = props.getProperty(key);
+		if (rawValue == null) {
+			throw new ConfigurationException(missingMessage);
+		}
+
 		int value;
+		try {
+			value = Integer.parseInt(rawValue.trim());
+		} catch (NumberFormatException ex) {
+			throw new ConfigurationException("Invalid integer for " + key, ex);
+		}
 
-		valueString = props.getProperty("interval");
-		if (valueString == null) {
-			throw new ConfigurationException("monitor interval");
-		}
-		value = Integer.parseInt(valueString);
 		if (value <= 0) {
-			throw new ConfigurationException("monitor interval > 0");
+			throw new ConfigurationException(nonPositiveMessage);
 		}
-		interval = value;
 
-		valueString = props.getProperty("duration");
-		if (valueString == null) {
-			throw new ConfigurationException("duration");
-		}
-		value = Integer.parseInt(valueString);
-		if (value <= 0) {
-			throw new ConfigurationException("duration > 0");
-		}
-		if ((value % interval) != 0) {
-			throw new ConfigurationException("duration % interval");
-		}
-		duration = value;
+		return value;
+	}
 
-		valueString = props.getProperty("departure");
-		if (valueString == null) {
-			throw new ConfigurationException("departure offset");
+	private void requireMultipleOf(int value, int divisor, String errorMessage) throws ConfigurationException {
+		if (value % divisor != 0) {
+			throw new ConfigurationException(errorMessage);
 		}
-		value = Integer.parseInt(valueString);
-		if (value <= 0) {
-			throw new ConfigurationException("departure > 0");
-		}
-		if ((value % interval) != 0) {
-			throw new ConfigurationException("departure % interval");
-		}
-		departure = value;
+	}
+
+	public int getInterval() {
+		return interval;
+	}
+
+	public int getDuration() {
+		return duration;
+	}
+
+	public int getDeparture() {
+		return departure;
 	}
 }

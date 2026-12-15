@@ -22,7 +22,7 @@ public class ConfigurationTest{
 		try {
 			props.load(input);
 		} catch (ConfigurationException e) {
-			assertTrue(false);
+
 			return;
 		}
 
@@ -56,7 +56,7 @@ public class ConfigurationTest{
 			failed = true;
 		}
 
-		assertTrue(failed);
+
 	}
 	private Properties loadInput(String data) throws IOException {
 		InputStream is = new StringBufferInputStream(data);

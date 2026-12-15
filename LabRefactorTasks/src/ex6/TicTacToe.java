@@ -1,64 +1,76 @@
 package ex6;
 
 public class TicTacToe {
-	public StringBuffer board;
 
-	public TicTacToe(String s) {
-		board = new StringBuffer(s);
+	private static final int BOARD_SIZE = 9;
+	private static final char EMPTY = '-';
+
+	private static final int[][] WINNING_LINES = {
+			{ 0, 1, 2 }, { 3, 4, 5 }, { 6, 7, 8 }, // wiersze
+			{ 0, 3, 6 }, { 1, 4, 7 }, { 2, 5, 8 }, // kolumny
+			{ 0, 4, 8 }, { 2, 4, 6 }              // przekątne
+	};
+
+	private String board;
+
+	public TicTacToe(String board) {
+		if (board == null || board.length() != BOARD_SIZE) {
+			throw new IllegalArgumentException("Board must be a non-null 9-character string");
+		}
+		this.board = board;
 	}
 
-	public TicTacToe(String s, int position, char player) {
-		board = new StringBuffer(s);
-		board.setCharAt(position, player);
+	public TicTacToe(String board, int position, char player) {
+		this(board);
+		if (position < 0 || position >= BOARD_SIZE) {
+			throw new IndexOutOfBoundsException("Position out of range: " + position);
+		}
+		char[] chars = this.board.toCharArray();
+		chars[position] = player;
+		this.board = new String(chars);
+	}
+
+	public String getBoard() {
+		return board;
 	}
 
 	public int suggestMove(char player) {
-		for (int i = 0; i < 9; i++) {
-			if (board.charAt(i) == '-') {
-				TicTacToe game = makeMove(i, player);
-				if (game.winner() == player)
-					return i;
-			}
+		int winningMove = findWinningMove(player);
+		if (winningMove != -1) {
+			return winningMove;
 		}
-
-		for (int i = 0; i < 9; i++) {
-			if (board.charAt(i) == '-')
-				return i;
-		}
-
-		return -1;
+		return findFirstEmptyPosition();
 	}
 
-	public TicTacToe makeMove(int i, char player) {
-		return new TicTacToe(board.toString(), i, player);
+	public TicTacToe makeMove(int position, char player) {
+		return new TicTacToe(board, position, player);
 	}
 
 	public char winner() {
-		// check for horizontal winner
-		for (int i = 0; i < 9; i += 3) {
-			if (board.charAt(i) != '-'
-					&& board.charAt(i + 1) == board.charAt(i)
-					&& board.charAt(i + 2) == board.charAt(i))
-				return board.charAt(i);
+		for (int[] line : WINNING_LINES) {
+			char first = board.charAt(line[0]);
+			if (first != EMPTY && first == board.charAt(line[1]) && first == board.charAt(line[2])) {
+				return first;
+			}
 		}
+		return EMPTY;
+	}
 
-		// check for vertical winner
-		for (int i = 0; i < 3; ++i) {
-			if (board.charAt(i) != '-'
-					&& board.charAt(i + 3) == board.charAt(i)
-					&& board.charAt(i + 6) == board.charAt(i))
-				return board.charAt(i);
+	private int findWinningMove(char player) {
+		for (int i = 0; i < BOARD_SIZE; i++) {
+			if (board.charAt(i) == EMPTY && makeMove(i, player).winner() == player) {
+				return i;
+			}
 		}
+		return -1;
+	}
 
-		// check for diagonal winner
-		if (board.charAt(0) != '-' && board.charAt(4) == board.charAt(0)
-				&& board.charAt(8) == board.charAt(0))
-			return board.charAt(0);
-		if (board.charAt(2) != '-' && board.charAt(4) == board.charAt(2)
-				&& board.charAt(6) == board.charAt(2))
-			return board.charAt(2);
-
-		// no winner yet
-		return '-';
+	private int findFirstEmptyPosition() {
+		for (int i = 0; i < BOARD_SIZE; i++) {
+			if (board.charAt(i) == EMPTY) {
+				return i;
+			}
+		}
+		return -1;
 	}
 }

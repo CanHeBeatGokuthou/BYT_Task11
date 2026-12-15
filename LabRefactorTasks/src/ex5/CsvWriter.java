@@ -1,44 +1,80 @@
 package ex5;
 
+import java.io.IOException;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+
 public class CsvWriter {
+
+	private final Appendable out;
+
 	public CsvWriter() {
+		this(System.out);
+	}
+
+	public CsvWriter(Appendable out) {
+		if (out == null) {
+			throw new IllegalArgumentException("Output target cannot be null");
+		}
+		this.out = out;
 	}
 
 	public void write(String[][] lines) {
-		for (int i = 0; i < lines.length; i++)
-			writeLine(lines[i]);
+		if (lines == null) {
+			throw new IllegalArgumentException("Lines cannot be null");
+		}
+		for (String[] line : lines) {
+			writeLine(line);
+		}
 	}
 
 	private void writeLine(String[] fields) {
-		if (fields.length == 0)
-			System.out.println();
-		else {
-			writeField(fields[0]);
-
-			for (int i = 1; i < fields.length; i++) {
-				System.out.print(",");
-				writeField(fields[i]);
-			}
-			System.out.println();
+		try {
+			out.append(formatLine(fields));
+			out.append(System.lineSeparator());
+		} catch (IOException e) {
+			throw new UncheckedIOException("Failed to write CSV line", e);
 		}
 	}
 
-	private void writeField(String field) {
-		if (field.indexOf(',') != -1 || field.indexOf('\"') != -1)
-			writeQuoted(field);
-		else
-			System.out.print(field);
+	String formatLine(String[] fields) {
+		if (fields == null || fields.length == 0) {
+			return "";
+		}
+		StringBuilder line = new StringBuilder();
+		line.append(formatField(fields[0]));
+		for (int i = 1; i < fields.length; i++) {
+			line.append(',').append(formatField(fields[i]));
+		}
+		return line.toString();
 	}
 
-	private void writeQuoted(String field) {
-		System.out.print('\"');
+	private String formatField(String field) {
+		if (field == null) {
+			return "";
+		}
+		if (needsQuoting(field)) {
+			return quoteField(field);
+		}
+		return field;
+	}
+
+	private boolean needsQuoting(String field) {
+		return field.indexOf(',') != -1 || field.indexOf('"') != -1;
+	}
+
+	private String quoteField(String field) {
+		StringBuilder quoted = new StringBuilder(field.length() + 2);
+		quoted.append('"');
 		for (int i = 0; i < field.length(); i++) {
 			char c = field.charAt(i);
-			if (c == '\"')
-				System.out.print("\"\"");
-			else
-				System.out.print(c);
+			if (c == '"') {
+				quoted.append("\"\"");
+			} else {
+				quoted.append(c);
+			}
 		}
-		System.out.print('\"');
+		quoted.append('"');
+		return quoted.toString();
 	}
 }
